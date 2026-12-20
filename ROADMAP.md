@@ -1,4 +1,4 @@
-# Roadmap do OpenCCP — Open Cloud Computing Platform
+# Roadmap do OpenCCP: Open Cloud Computing Platform
 
 **Cloud Computing · Multi-Tenancy · IaaS** · [Visão geral](README.md) · [Roadmap da organização](https://github.com/OpenVCP/.github/blob/main/ROADMAP.md)
 
@@ -14,7 +14,7 @@ Princípios de desenvolvimento:
 
 ## 1. Marcos de versão
 
-### v0.1.0 — Cloud Foundation
+### v0.1.0: Cloud Foundation
 
 Perfil OpenCCP, API, autenticação, clusters, organizações, PVDCs, VDCs e quotas.
 
@@ -33,7 +33,7 @@ Perfil OpenCCP, API, autenticação, clusters, organizações, PVDCs, VDCs e quo
 - [ ] `ovc api`: administração da API com versionamento.
 - [ ] Isolamento comprovado entre dois tenants em consulta de catálogo.
 
-### v0.2.0 — Cloud Compute
+### v0.2.0: Cloud Compute
 
 Provisionamento de VMs, agendamento, imagens e políticas de recursos.
 
@@ -44,7 +44,7 @@ Provisionamento de VMs, agendamento, imagens e políticas de recursos.
 - [ ] `ovc app`: grupos de aplicações.
 - [ ] Tarefas assíncronas duráveis com idempotência de provisionamento.
 
-### v0.3.0 — Cloud Networking
+### v0.3.0: Cloud Networking
 
 Redes isoladas, IPAM, Edge Gateway, firewall e NAT.
 
@@ -55,7 +55,7 @@ Redes isoladas, IPAM, Edge Gateway, firewall e NAT.
 - [ ] `ovc nat`: SNAT e DNAT.
 - [ ] `ovc st profile`: classes de armazenamento contratáveis pelo cliente.
 
-### v0.4.0 — Cloud Services
+### v0.4.0: Cloud Services
 
 Catálogos, backup, observabilidade e políticas de proteção.
 
@@ -65,7 +65,7 @@ Catálogos, backup, observabilidade e políticas de proteção.
 - [ ] `ovc policy storage`, `ovc policy network` e `ovc policy backup`: políticas de proteção.
 - [ ] `ovc st volume`: create, list, resize, attach e detach com quotas.
 
-### v0.5.0 — Cloud Commerce
+### v0.5.0: Cloud Commerce
 
 Metering, planos comerciais e faturamento.
 
@@ -74,7 +74,7 @@ Metering, planos comerciais e faturamento.
 - [ ] `ovc billing`: report, estimate, invoice list/generate e export.
 - [ ] Modelos de cobrança: recursos reservados, consumo efetivo, pagamento por uso e planos fixos.
 
-### v1.0.0 — Enterprise Cloud
+### v1.0.0: Enterprise Cloud
 
 Alta disponibilidade, federação, DR e validação de segurança e isolamento.
 

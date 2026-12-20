@@ -1,8 +1,8 @@
-# OpenCCP — Open Cloud Computing Platform
+# OpenCCP: Open Cloud Computing Platform
 
 **Cloud Computing · Multi-Tenancy · IaaS**
 
-OpenCCP é o appliance de cloud do ecossistema OpenVCP: o plano de controle da nuvem multi-tenant, gerenciando a distribuição, a disponibilidade, a comercialização e o isolamento dos recursos. Ele não executa diretamente as máquinas virtuais dos clientes — consome as APIs dos demais appliances e oferece infraestrutura como serviço com catálogo, quotas, medição e faturamento.
+OpenCCP é o appliance de cloud do ecossistema OpenVCP: o plano de controle da nuvem multi-tenant, gerenciando a distribuição, a disponibilidade, a comercialização e o isolamento dos recursos. Ele não executa diretamente as máquinas virtuais dos clientes: consome as APIs dos demais appliances e oferece infraestrutura como serviço com catálogo, quotas, medição e faturamento.
 
 > **Situação: planejado.** Repositório inicializado para receber o desenvolvimento do v0.1.0 (Cloud Foundation). Marcos, contratos de comando e critérios de aceite em [ROADMAP.md](ROADMAP.md).
 
@@ -10,8 +10,8 @@ OpenCCP é o appliance de cloud do ecossistema OpenVCP: o plano de controle da n
 
 | Produto | Responsabilidade |
 | --- | --- |
-| OpenVCP | Virtualization Platform — computação com QEMU+KVM e LXC |
-| **OpenCCP** | **Cloud Computing Platform — cloud multi-tenant e IaaS** |
+| OpenVCP | Virtualization Platform: computação com QEMU+KVM e LXC |
+| **OpenCCP** | **Cloud Computing Platform: cloud multi-tenant e IaaS** |
 | OpenVCP Backup | Data Protection Platform |
 | OpenVCP Observability | Observability Platform |
 
@@ -27,8 +27,8 @@ O OpenCCP cadastra clusters OpenVCP e descobre os recursos disponíveis neles: C
 Cloud Provider             (ovc provider)
  └─ Region                 (ovc region)
      └─ Availability Zone  (ovc zone)
-         └─ Provider VDC   (ovc pvdc) — agrega recursos de múltiplos clusters compatíveis
-             └─ Virtual Datacenter (ovc vdc) — pertence a uma organização (tenant)
+         └─ Provider VDC   (ovc pvdc): agrega recursos de múltiplos clusters compatíveis
+             └─ Virtual Datacenter (ovc vdc): pertence a uma organização (tenant)
 ```
 
 A hierarquia representa o modelo lógico de alocação. Uma organização poderá possuir diversos VDCs e um mesmo Provider VDC poderá agregar recursos de múltiplos clusters compatíveis.
