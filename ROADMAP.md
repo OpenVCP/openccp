@@ -19,7 +19,7 @@ Princípios de desenvolvimento:
 Perfil OpenCCP, API, autenticação, clusters, organizações, PVDCs, VDCs e quotas.
 
 - [ ] Identificação do appliance: `/etc/os-release` com `NAME="OpenCCP"`, `ID=openccp`, `PRETTY_NAME="Open Cloud Computing Platform"`, `ID_LIKE=alpine`.
-- [ ] Perfil `openccp` na CLI `ovc` com recusa por padrão para perfis e comandos desconhecidos, cobrindo os quatro IDs do ecossistema (openvcp, openccp, openvcp-backup, openvcp-observability).
+- [x] Perfil `openccp` na CLI `ovc` com recusa por padrão para perfis e comandos desconhecidos, cobrindo os quatro IDs do ecossistema (openvcp, openccp, openvcp-backup, openvcp-observability). Validado na CLI 24824cf por testes unitários da matriz, reconstrução offline com patch e recusa fora do appliance. O boot dentro de um appliance OpenCCP depende da imagem do produto.
 - [ ] API REST com autenticação por tokens com expiração e mTLS entre appliances.
 - [ ] `ovc ccp`: init, status, health, version, config, upgrade, maintenance enable/disable e doctor.
 - [ ] `ovc provider`, `ovc region` e `ovc zone`: provedores de nuvem, regiões geográficas e zonas de disponibilidade.
