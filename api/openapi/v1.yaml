@@ -1,0 +1,578 @@
+openapi: 3.0.3
+info:
+  title: OpenCCP Manager
+  version: 0.1.0-dev
+  description: >
+    Contrato v0 do OpenCCP (Open Cloud Computing Platform): a camada de cloud
+    multi-tenant e IaaS sobre os appliances OpenVCP. Contrato congelado antes
+    da implementação; todos os endpoints de tenant respondem 501 com
+    NOT_IMPLEMENTED explícito até o v0.1.0 (Cloud Foundation). O envelope de
+    histórico segue o OpenVCP (campo data, limit de 1 a 500). Os domínios
+    provider/region/zone e iam/role/policy entram no próximo incremento de
+    contrato; os namespaces ovc pool e ovc quota mapeiam recursos de VDC e
+    PVDC definidos aqui. Nenhuma resposta fabrica tenants, clusters ou
+    capacidade: descoberta real vem dos clusters OpenVCP vinculados.
+servers:
+  - url: http://127.0.0.1:8083
+    description: Loopback apenas; a exposição exige TLS e identidade de serviço decididas no contrato de integração.
+paths:
+  /api/v1/auth/login:
+    post:
+      operationId: login
+      summary: Sessão de administração do OpenCCP
+      description: >
+        Contrato idêntico ao OpenVCP: usuário e senha, token com expiração e
+        papel no corpo. A implementação v0.1.0 valida no backend; ocultar
+        comando na CLI não é barreira de segurança.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [username, password]
+              properties:
+                username: {type: string, minLength: 1}
+                password: {type: string, format: password, writeOnly: true, minLength: 1}
+      responses:
+        '200':
+          description: Sessão
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Session'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401':
+          description: Credenciais recusadas
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Detail'}
+        '501': {$ref: '#/components/responses/NotImplemented'}
+  /api/v1/ccp/status:
+    get:
+      operationId: ccpStatus
+      summary: Estado do appliance OpenCCP
+      security: [{bearer: []}]
+      responses:
+        '200':
+          description: Estado real do appliance
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CcpStatus'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '501': {$ref: '#/components/responses/NotImplemented'}
+  /api/v1/clusters:
+    get:
+      operationId: listClusters
+      summary: Clusters OpenVCP vinculados
+      security: [{bearer: []}]
+      responses:
+        '200':
+          description: Clusters vinculados; vazio enquanto nenhum foi cadastrado
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/Cluster'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '501': {$ref: '#/components/responses/NotImplemented'}
+    post:
+      operationId: createCluster
+      summary: Vincular um cluster OpenVCP
+      description: >
+        O vínculo exige verificação da identidade remota (mTLS/URI SPIFFE no
+        modelo do Heartbeat do OpenVCP) antes de anunciar capacidade. O
+        OpenCCP descobre CPU, memória, armazenamento, redes, GPUs e
+        capacidade de alta disponibilidade nos clusters cadastrados.
+      security: [{bearer: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, endpoint]
+              additionalProperties: false
+              properties:
+                name: {type: string, minLength: 1, maxLength: 64}
+                endpoint: {type: string, format: uri}
+      responses:
+        '201':
+          description: Cluster vinculado
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Cluster'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '501': {$ref: '#/components/responses/NotImplemented'}
+  /api/v1/clusters/{id}:
+    get:
+      operationId: getCluster
+      summary: Detalhe do cluster vinculado
+      security: [{bearer: []}]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: Cluster
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Cluster'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '501': {$ref: '#/components/responses/NotImplemented'}
+  /api/v1/clusters/{id}/capacity:
+    get:
+      operationId: getClusterCapacity
+      summary: Capacidade descoberta no cluster
+      description: >
+        Somente capacidade observada em heartbeats recentes é anunciada.
+        Ausência de medição é reportada como nula, nunca fabricada.
+      security: [{bearer: []}]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: Capacidade descoberta
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ClusterCapacity'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '501': {$ref: '#/components/responses/NotImplemented'}
+  /api/v1/orgs:
+    get:
+      operationId: listOrgs
+      summary: Organizações (tenants)
+      security: [{bearer: []}]
+      responses:
+        '200':
+          description: Organizações visíveis no escopo autorizado
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/Org'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '501': {$ref: '#/components/responses/NotImplemented'}
+    post:
+      operationId: createOrg
+      summary: Criar organização
+      security: [{bearer: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              additionalProperties: false
+              properties:
+                name: {type: string, minLength: 1, maxLength: 64}
+                description: {type: string, maxLength: 255}
+      responses:
+        '201':
+          description: Organização criada
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Org'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '501': {$ref: '#/components/responses/NotImplemented'}
+  /api/v1/orgs/{id}:
+    get:
+      operationId: getOrg
+      summary: Detalhe da organização com uso agregado
+      security: [{bearer: []}]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: Organização
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Org'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '501': {$ref: '#/components/responses/NotImplemented'}
+  /api/v1/pvdcs:
+    get:
+      operationId: listPvdcs
+      summary: Provider Virtual Datacenters
+      security: [{bearer: []}]
+      responses:
+        '200':
+          description: PVDCs
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/Pvd'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '501': {$ref: '#/components/responses/NotImplemented'}
+    post:
+      operationId: createPvd
+      summary: Criar PVDC agregando clusters compatíveis
+      security: [{bearer: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, clusters]
+              additionalProperties: false
+              properties:
+                name: {type: string, minLength: 1, maxLength: 64}
+                clusters:
+                  type: array
+                  minItems: 1
+                  items: {type: string}
+                quota: {$ref: '#/components/schemas/Quota'}
+      responses:
+        '201':
+          description: PVDC criado
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Pvd'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '501': {$ref: '#/components/responses/NotImplemented'}
+  /api/v1/pvdcs/{id}:
+    get:
+      operationId: getPvd
+      summary: Detalhe do PVDC com capacidade e uso
+      security: [{bearer: []}]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: PVDC
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Pvd'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '501': {$ref: '#/components/responses/NotImplemented'}
+  /api/v1/vdcs:
+    get:
+      operationId: listVdcs
+      summary: Virtual Datacenters de clientes
+      security: [{bearer: []}]
+      responses:
+        '200':
+          description: VDCs visíveis no escopo autorizado
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/Vdc'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '501': {$ref: '#/components/responses/NotImplemented'}
+    post:
+      operationId: createVdc
+      summary: Criar VDC para uma organização
+      security: [{bearer: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, org]
+              additionalProperties: false
+              properties:
+                name: {type: string, minLength: 1, maxLength: 64}
+                org: {type: string}
+                pvdc: {type: string}
+                quota: {$ref: '#/components/schemas/Quota'}
+      responses:
+        '201':
+          description: VDC criado
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Vdc'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '501': {$ref: '#/components/responses/NotImplemented'}
+  /api/v1/vdcs/{id}:
+    get:
+      operationId: getVdc
+      summary: Detalhe do VDC com quota e uso
+      security: [{bearer: []}]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: VDC
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Vdc'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '501': {$ref: '#/components/responses/NotImplemented'}
+  /api/v1/tasks:
+    get:
+      operationId: listTasks
+      summary: Tarefas assíncronas
+      security: [{bearer: []}]
+      parameters:
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: Mais recentes primeiro
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/Task'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '501': {$ref: '#/components/responses/NotImplemented'}
+  /api/v1/events:
+    get:
+      operationId: listEvents
+      summary: Eventos de plataforma
+      security: [{bearer: []}]
+      parameters:
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: Mais recentes primeiro
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/Event'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '501': {$ref: '#/components/responses/NotImplemented'}
+  /api/v1/audit:
+    get:
+      operationId: listAudit
+      summary: Auditoria de identidade, operação, recurso e resultado
+      security: [{bearer: []}]
+      parameters:
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: Mais recentes primeiro
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/Audit'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '501': {$ref: '#/components/responses/NotImplemented'}
+components:
+  securitySchemes:
+    bearer: {type: http, scheme: bearer, bearerFormat: JWT}
+  parameters:
+    Id:
+      name: id
+      in: path
+      required: true
+      schema: {type: string, minLength: 1, maxLength: 128}
+    Limit:
+      name: limit
+      in: query
+      schema: {type: integer, minimum: 1, maximum: 500, default: 50}
+  responses:
+    BadRequest: {description: Entrada inválida}
+    Unauthorized: {description: Sessão ausente ou inválida}
+    Forbidden: {description: Permissão insuficiente}
+    NotFound: {description: Recurso inexistente}
+    Conflict: {description: Nome ou vínculo já em uso}
+    NotImplemented:
+      description: Contrato congelado; implementação pendente (v0.1.0)
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/NotImplemented'}
+  schemas:
+    Detail:
+      type: object
+      required: [detail]
+      properties:
+        detail: {type: string}
+    NotImplemented:
+      type: object
+      required: [detail, route]
+      properties:
+        detail: {type: string, enum: [NOT_IMPLEMENTED]}
+        route: {type: string, description: Padrão da rota recusado de forma explícita}
+    Session:
+      type: object
+      required: [token, user]
+      properties:
+        token: {type: string}
+        user:
+          type: object
+          required: [id, username, roles]
+          properties:
+            id: {type: string}
+            username: {type: string}
+            displayName: {type: string}
+            email: {type: string}
+            roles: {type: array, items: {type: string}}
+    CcpStatus:
+      type: object
+      required: [version, state, maintenance]
+      properties:
+        version: {type: string}
+        state: {type: string, enum: [OK, DEGRADED, MAINTENANCE]}
+        maintenance: {type: boolean}
+    Cluster:
+      type: object
+      required: [id, name, endpoint, state]
+      properties:
+        id: {type: string}
+        name: {type: string}
+        endpoint: {type: string, format: uri}
+        state: {type: string, enum: [VERIFIED, UNVERIFIED, ONLINE, DEGRADED, OFFLINE, MAINTENANCE]}
+        lastSync: {type: string, format: date-time}
+    ClusterCapacity:
+      type: object
+      required: [cluster, observedAt]
+      properties:
+        cluster: {type: string}
+        observedAt: {type: string, format: date-time, description: Momento do último heartbeat fresco; nulo anuncia OFFLINE}
+        cpu: {$ref: '#/components/schemas/Resource'}
+        memory: {$ref: '#/components/schemas/Resource'}
+        storage: {$ref: '#/components/schemas/Resource'}
+        networks: {type: integer, nullable: true}
+        gpus: {type: integer, nullable: true, description: null quando o OpenVCP ainda não inventaria GPUs}
+        highAvailability: {type: boolean}
+    Resource:
+      type: object
+      required: [total, allocated, available]
+      properties:
+        total: {type: integer, format: int64, minimum: 0}
+        allocated: {type: integer, format: int64, minimum: 0}
+        available: {type: integer, format: int64, minimum: 0}
+    Quota:
+      type: object
+      required: [cpu, memoryBytes, storageBytes]
+      properties:
+        cpu: {type: integer, minimum: 1}
+        memoryBytes: {type: integer, format: int64, minimum: 1}
+        storageBytes: {type: integer, format: int64, minimum: 1}
+    Usage:
+      type: object
+      required: [cpu, memoryBytes, storageBytes]
+      properties:
+        cpu: {type: integer, minimum: 0}
+        memoryBytes: {type: integer, format: int64, minimum: 0}
+        storageBytes: {type: integer, format: int64, minimum: 0}
+    Org:
+      type: object
+      required: [id, name, state, createdAt]
+      properties:
+        id: {type: string}
+        name: {type: string}
+        description: {type: string}
+        state: {type: string, enum: [ENABLED, DISABLED, SUSPENDED]}
+        usage: {$ref: '#/components/schemas/Usage'}
+        createdAt: {type: string, format: date-time}
+    Pvd:
+      type: object
+      required: [id, name, clusters, state]
+      properties:
+        id: {type: string}
+        name: {type: string}
+        clusters:
+          type: array
+          items: {type: string}
+        state: {type: string, enum: [ENABLED, DISABLED, SUSPENDED]}
+        quota: {$ref: '#/components/schemas/Quota'}
+        usage: {$ref: '#/components/schemas/Usage'}
+    Vdc:
+      type: object
+      required: [id, name, org, state]
+      properties:
+        id: {type: string}
+        name: {type: string}
+        org: {type: string}
+        pvdc: {type: string}
+        state: {type: string, enum: [ACTIVE, SUSPENDED]}
+        quota: {$ref: '#/components/schemas/Quota'}
+        usage: {$ref: '#/components/schemas/Usage'}
+        createdAt: {type: string, format: date-time}
+    Task:
+      type: object
+      properties:
+        id: {type: string, format: uuid}
+        type: {type: string}
+        status: {type: string}
+        progress: {type: integer}
+        targetName: {type: string}
+        targetType: {type: string}
+        error: {type: string}
+        createdAt: {type: string, format: date-time}
+    Event:
+      type: object
+      properties:
+        id: {type: string, format: uuid}
+        type: {type: string}
+        severity: {type: string}
+        source: {type: string}
+        message: {type: string}
+        targetName: {type: string}
+        createdAt: {type: string, format: date-time}
+    Audit:
+      type: object
+      properties:
+        id: {type: string, format: uuid}
+        actor: {type: string}
+        action: {type: string}
+        resource: {type: string}
+        outcome: {type: string}
+        timestamp: {type: string, format: date-time}

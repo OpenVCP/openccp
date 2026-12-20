@@ -1,0 +1,29 @@
+name: Go
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  go:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: Validate and test
+        run: |
+          files=$(gofmt -l .)
+          test -z "$files" || { echo "$files"; exit 1; }
+          go vet ./...
+          go test ./...
+          go build ./...
+      - name: Validate OpenAPI
+        run: |
+          python3 -m pip install --quiet pyyaml
+          python3 -c "import yaml; d = yaml.safe_load(open('api/openapi/v1.yaml')); assert d['paths'], 'empty contract'"

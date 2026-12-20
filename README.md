@@ -4,7 +4,18 @@
 
 OpenCCP é o appliance de cloud do ecossistema OpenVCP: o plano de controle da nuvem multi-tenant, gerenciando a distribuição, a disponibilidade, a comercialização e o isolamento dos recursos. Ele não executa diretamente as máquinas virtuais dos clientes: consome as APIs dos demais appliances e oferece infraestrutura como serviço com catálogo, quotas, medição e faturamento.
 
-> **Situação: planejado.** Repositório inicializado para receber o desenvolvimento do v0.1.0 (Cloud Foundation). Marcos, contratos de comando e critérios de aceite em [ROADMAP.md](ROADMAP.md).
+> **Situação: desenvolvimento iniciado.** O contrato v0 da API está congelado em [`api/openapi/v1.yaml`](api/openapi/v1.yaml), o contrato de integração com o OpenVCP está definido em [`docs/integracao-openvcp.md`](docs/integracao-openvcp.md) e o esqueleto do `openccp-manager` (loopback `127.0.0.1:8083`) responde `501 NOT_IMPLEMENTED` explícito em todos os endpoints de tenant até a implementação do v0.1.0. Marcos, contratos de comando e critérios de aceite em [ROADMAP.md](ROADMAP.md).
+
+## Estrutura do repositório
+
+```text
+openccp/
+├── api/openapi/v1.yaml          # Contrato v0 congelado (auth, clusters, orgs, pvdcs, vdcs, histórico)
+├── cmd/openccp-manager/         # Esqueleto do Manager: loopback apenas, 501 explícito, health vivo
+├── docs/integracao-openvcp.md   # Contrato de integração com o OpenVCP
+├── internal/api/                # Boundary do contrato + testes
+└── ROADMAP.md
+```
 
 ## Posição no ecossistema
 
